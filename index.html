@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rosa Botánica Generativa</title>
+    <!-- Tailwind CSS para UI limpia y responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js para síntesis musical romántica en vivo -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #07080a;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-serif-editorial {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            touch-action: manipulation;
+        }
+        .glass-panel {
+            background: rgba(14, 16, 20, 0.68);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.75);
+        }
+        .swatch-btn {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+        .swatch-btn:hover {
+            transform: scale(1.18);
+        }
+        .swatch-btn.active {
+            transform: scale(1.22);
+            box-shadow: 0 0 0 2px #07080a, 0 0 0 4px rgba(255, 255, 255, 0.85);
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            background: #f3f4f6;
+            margin-top: -4.5px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255,255,255,0.6);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+        }
+    </style>
+</head>
+<body class="relative text-stone-200 antialiased">
+
+    <!-- Lienzo principal de renderizado botánico -->
+    <canvas id="botanicalCanvas"></canvas>
+
+    <!-- Mensaje final romántico tras la transición cenital -->
+    <div id="loveMessageOverlay" class="fixed inset-x-0 top-[11%] sm:top-[10%] flex flex-col items-center justify-center pointer-events-none z-20 opacity-0 transition-opacity duration-300 px-4 text-center">
+        <div id="loveMessageBox" class="transform translate-y-4 transition-transform duration-300">
+            <p class="text-[10px] sm:text-xs uppercase tracking-[0.38em] text-rose-300/80 mb-2 font-medium">
+                Para ti, siempre
+            </p>
+            <h2 id="loveMessageTitle" class="font-serif-editorial italic text-4xl sm:text-6xl md:text-7xl text-stone-100 font-medium tracking-wide drop-shadow-[0_6px_28px_rgba(225,29,72,0.55)]">
+                I love You Bogaboo
+            </h2>
+            <div class="w-24 h-[1px] mx-auto mt-3.5 bg-gradient-to-r from-transparent via-rose-400/75 to-transparent"></div>
+        </div>
+    </div>
+
+    <!-- Cabecera editorial minimalista -->
+    <header id="editorialHeader" class="fixed top-5 left-6 sm:top-8 sm:left-10 pointer-events-none z-10 transition-opacity duration-500">
+        <p class="text-[11px] uppercase tracking-[0.28em] text-emerald-400/80 font-medium mb-1">
+            Morfogénesis Botánica
+        </p>
+        <h1 class="font-serif-editorial text-3xl sm:text-4xl text-stone-100 font-medium tracking-wide">
+            Rosa <span id="cultivarName" class="italic text-rose-400 font-normal">Damascena</span>
+        </h1>
+        <p id="stageLabel" class="text-xs text-stone-400 mt-1.5 tracking-wider font-light">
+            Fase I · Enraizamiento y corona leñosa
+        </p>
+    </header>
+
+    <!-- Panel de controles flotante inferior -->
+    <div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-10 w-[92%] max-w-xl">
+        <div class="glass-panel rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col gap-3">
+            
+            <!-- Línea de tiempo interactiva -->
+            <div class="flex items-center gap-3">
+                <span id="timePercent" class="text-[11px] font-mono text-stone-400 w-9 text-right">0%</span>
+                <input id="timelineSlider" type="range" min="0" max="1000" value="0" aria-label="Progreso de floración" class="flex-1 cursor-pointer">
+                <span class="text-[11px] font-mono text-stone-500 w-9">100%</span>
+            </div>
+
+            <!-- Botonera de reproducción y selectores de paleta -->
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+                
+                <!-- Controles de reproducción -->
+                <div class="flex items-center gap-2">
+                    <button id="playPauseBtn" title="Pausar / Reanudar" class="flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-stone-100 transition-colors cursor-pointer">
+                        <svg id="pauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                        </svg>
+                        <svg id="playIcon" class="w-4 h-4 hidden translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"></path>
+                        </svg>
+                    </button>
+
+                    <button id="replayBtn" title="Cultivar de nuevo" class="flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-medium text-stone-200 transition-all cursor-pointer">
+                        <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span>Reiniciar</span>
+                    </button>
+
+                    <button id="musicBtn" title="Activar / Silenciar música romántica" class="flex items-center gap-1.5 px-3 h-9 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-xs font-medium text-rose-200 transition-all cursor-pointer">
+                        <svg id="musicOffIcon" class="w-3.5 h-3.5 text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+                        </svg>
+                        <svg id="musicOnIcon" class="w-3.5 h-3.5 text-rose-300 hidden animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
+                        </svg>
+                        <span id="musicLabel" class="hidden sm:inline">Música</span>
+                    </button>
+                </div>
+
+                <!-- Selectores de variedad de rosa -->
+                <div class="flex items-center gap-2.5 sm:gap-3" role="group" aria-label="Variedad cromática">
+                    <span class="hidden sm:inline text-[11px] uppercase tracking-widest text-stone-400 mr-1">Cultivar</span>
+                    <button data-palette="velvet" title="Carmesí Terciopelo" class="swatch-btn active w-5 h-5 rounded-full cursor-pointer" style="background: radial-gradient(circle at 30% 30%, #e11d48, #4c0519);"></button>
+                    <button data-palette="blush" title="Rosa Inglés" class="swatch-btn w-5 h-5 rounded-full cursor-pointer" style="background: radial-gradient(circle at 30% 30%, #fda4af, #be185d);"></button>
+                    <button data-palette="peach" title="Durazno Julieta" class="swatch-btn w-5 h-5 rounded-full cursor-pointer" style="background: radial-gradient(circle at 30% 30%, #fdba74, #c2410c);"></button>
+                    <button data-palette="amber" title="Dorada Solar" class="swatch-btn w-5 h-5 rounded-full cursor-pointer" style="background: radial-gradient(circle at 30% 30%, #fde047, #b45309);"></button>
+                    <button data-palette="alabaster" title="Alabastro Puro" class="swatch-btn w-5 h-5 rounded-full cursor-pointer" style="background: radial-gradient(circle at 30% 30%, #ffffff, #d6d3d1);"></button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ROSA BOTÁNICA GENERATIVA (Rosa spp.)
+         * Arquitectura de renderizado procedural en HTML5 Canvas 2D:
+         * 1. Sistema radicular ramificado leñoso y corona basal en el estrato subterráneo.
+         * 2. Tallo semileñoso con pigmentación verde-antociánica (tonos rojizos juveniles) y aguijones (espinas) curvos.
+         * 3. Hojas compuestas imparipinnadas (de 3 y 5 foliolos ovados con márgenes aserrados y nervadura reticulada).
+         * 4. Receptáculo urceolado (hipanto) con 5 sépalos foliáceos que envuelven el botón y se curvan hacia abajo en la antesis.
+         * 5. Corola multipétalo (23 pétalos en filotaxis espiral de 5 anillos concéntricos) con textura aterciopelada,
+         *    bordes enrollados (revolutus) y apertura centrípeta (de los pétalos exteriores hacia el corazón espiral).
+         * 6. Crecimiento progresivo que finaliza en una postura firme, erguida y completamente quieta.
+         */
+
+        const canvas = document.getElementById('botanicalCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Referencias de UI
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playIcon = document.getElementById('playIcon');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const replayBtn = document.getElementById('replayBtn');
+        const timelineSlider = document.getElementById('timelineSlider');
+        const timePercent = document.getElementById('timePercent');
+        const stageLabel = document.getElementById('stageLabel');
+        const cultivarName = document.getElementById('cultivarName');
+        const swatchButtons = document.querySelectorAll('.swatch-btn');
+        const loveMessageOverlay = document.getElementById('loveMessageOverlay');
+        const loveMessageBox = document.getElementById('loveMessageBox');
+        const loveMessageTitle = document.getElementById('loveMessageTitle');
+        const editorialHeader = document.getElementById('editorialHeader');
+        const musicBtn = document.getElementById('musicBtn');
+        const musicOffIcon = document.getElementById('musicOffIcon');
+        const musicOnIcon = document.getElementById('musicOnIcon');
+        const musicLabel = document.getElementById('musicLabel');
+
+        // ==========================================
+        // SINTETIZADOR DE MELODÍA ROMÁNTICA (Tone.js)
+        // ==========================================
+        let audioInitialized = false;
+        let isMusicPlaying = false;
+        let musicBoxSynth = null;
+        let padSynth = null;
+        let melodyLoop = null;
+        let chordLoop = null;
+
+        async function initRomanticMusic() {
+            if (audioInitialized || typeof Tone === 'undefined') return;
+            try {
+                await Tone.start();
+
+                const reverb = new Tone.Reverb({
+                    decay: 4.8,
+                    preDelay: 0.08,
+                    wet: 0.45
+                }).toDestination();
+
+                // Timbre cristalino tipo cajita musical / piano celesta
+                musicBoxSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: {
+                        attack: 0.015,
+                        decay: 1.4,
+                        sustain: 0.08,
+                        release: 2.2
+                    }
+                }).connect(reverb);
+                musicBoxSynth.volume.value = -10;
+
+                // Colchón armónico cálido y envolvente
+                padSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: {
+                        attack: 1.4,
+                        decay: 1.0,
+                        sustain: 0.65,
+                        release: 3.0
+                    }
+                }).connect(reverb);
+                padSynth.volume.value = -21;
+
+                // Progresión romántica en Fa Mayor / Re menor (Fmaj7 - Dm7 - Bbmaj7 - Csus4/C)
+                const chords = [
+                    { time: '0:0:0', notes: ['F3', 'A3', 'C4', 'E4'], dur: '1m' },
+                    { time: '1:0:0', notes: ['D3', 'F3', 'A3', 'C4'], dur: '1m' },
+                    { time: '2:0:0', notes: ['Bb2', 'D3', 'F3', 'A3'], dur: '1m' },
+                    { time: '3:0:0', notes: ['C3', 'E3', 'G3', 'Bb3'], dur: '1m' }
+                ];
+
+                // Melodía lírica de cajita musical inspirada en escenas románticas bajo la lluvia
+                const melodyNotes = [
+                    { time: '0:0:0', note: 'A4', dur: '4n' },
+                    { time: '0:1:0', note: 'C5', dur: '4n' },
+                    { time: '0:2:0', note: 'E5', dur: '4n.' },
+                    { time: '0:3:2', note: 'D5', dur: '8n' },
+
+                    { time: '1:0:0', note: 'C5', dur: '2n' },
+                    { time: '1:2:0', note: 'A4', dur: '4n' },
+                    { time: '1:3:0', note: 'G4', dur: '4n' },
+
+                    { time: '2:0:0', note: 'F4', dur: '4n.' },
+                    { time: '2:1:2', note: 'A4', dur: '8n' },
+                    { time: '2:2:0', note: 'D5', dur: '4n' },
+                    { time: '2:3:0', note: 'C5', dur: '4n' },
+
+                    { time: '3:0:0', note: 'G4', dur: '2n.' },
+                    { time: '3:3:0', note: 'A4', dur: '4n' },
+
+                    { time: '4:0:0', note: 'C5', dur: '4n' },
+                    { time: '4:1:0', note: 'F5', dur: '4n.' },
+                    { time: '4:2:2', note: 'E5', dur: '8n' },
+                    { time: '4:3:0', note: 'D5', dur: '4n' },
+
+                    { time: '5:0:0', note: 'C5', dur: '4n' },
+                    { time: '5:1:0', note: 'A4', dur: '2n.' },
+
+                    { time: '6:0:0', note: 'Bb4', dur: '4n' },
+                    { time: '6:1:0', note: 'A4', dur: '4n' },
+                    { time: '6:2:0', note: 'G4', dur: '4n' },
+                    { time: '6:3:0', note: 'F4', dur: '4n' },
+
+                    { time: '7:0:0', note: 'G4', dur: '2n' },
+                    { time: '7:2:0', note: 'E4', dur: '2n' }
+                ];
+
+                Tone.Transport.bpm.value = 74;
+
+                chordLoop = new Tone.Part((time, val) => {
+                    padSynth.triggerAttackRelease(val.notes, val.dur, time);
+                }, chords);
+                chordLoop.loop = true;
+                chordLoop.loopEnd = '4m';
+
+                melodyLoop = new Tone.Part((time, val) => {
+                    musicBoxSynth.triggerAttackRelease(val.note, val.dur, time);
+                }, melodyNotes);
+                melodyLoop.loop = true;
+                melodyLoop.loopEnd = '8m';
+
+                chordLoop.start(0);
+                melodyLoop.start(0);
+                audioInitialized = true;
+            } catch (err) {
+                console.warn('Audio en espera de interacción:', err);
+            }
+        }
+
+        async function toggleMusic(forcePlay = null) {
+            if (!audioInitialized) {
+                await initRomanticMusic();
+            }
+            if (!audioInitialized) return;
+
+            const nextState = forcePlay !== null ? forcePlay : !isMusicPlaying;
+            if (nextState && !isMusicPlaying) {
+                Tone.Transport.start();
+                isMusicPlaying = true;
+                musicOffIcon.classList.add('hidden');
+                musicOnIcon.classList.remove('hidden');
+                musicLabel.textContent = 'Sonando';
+                musicBtn.classList.add('bg-rose-500/25', 'border-rose-400/50');
+            } else if (!nextState && isMusicPlaying) {
+                Tone.Transport.pause();
+                isMusicPlaying = false;
+                musicOnIcon.classList.add('hidden');
+                musicOffIcon.classList.remove('hidden');
+                musicLabel.textContent = 'Música';
+                musicBtn.classList.remove('bg-rose-500/25', 'border-rose-400/50');
+            }
+        }
+
+        // Paletas cromáticas de rosas de jardín
+        const PALETTES = {
+            velvet: {
+                name: 'Damascena',
+                accentText: 'text-rose-400',
+                deep: '#24020b',
+                base: '#59061c',
+                mid: '#9f1239',
+                bright: '#e11d48',
+                edge: '#fb7185',
+                vein: 'rgba(35, 2, 10, 0.34)',
+                velvetSheen: 'rgba(255, 190, 205, 0.22)',
+                glow: 'rgba(225, 29, 72, 0.16)',
+                pollen: '#fbbf24'
+            },
+            blush: {
+                name: 'Centifolia',
+                accentText: 'text-pink-300',
+                deep: '#6b1438',
+                base: '#9d174d',
+                mid: '#db2777',
+                bright: '#f472b6',
+                edge: '#fbcfe8',
+                vein: 'rgba(115, 20, 60, 0.26)',
+                velvetSheen: 'rgba(255, 235, 245, 0.34)',
+                glow: 'rgba(244, 114, 182, 0.16)',
+                pollen: '#fcd34d'
+            },
+            peach: {
+                name: 'Austinia',
+                accentText: 'text-orange-300',
+                deep: '#6c1d0c',
+                base: '#9a3412',
+                mid: '#ea580c',
+                bright: '#fb923c',
+                edge: '#fed7aa',
+                vein: 'rgba(120, 35, 12, 0.25)',
+                velvetSheen: 'rgba(255, 242, 225, 0.36)',
+                glow: 'rgba(251, 146, 60, 0.16)',
+                pollen: '#f59e0b'
+            },
+            amber: {
+                name: 'Lutea',
+                accentText: 'text-amber-300',
+                deep: '#782806',
+                base: '#b45309',
+                mid: '#eab308',
+                bright: '#fde047',
+                edge: '#fef9c3',
+                vein: 'rgba(130, 55, 8, 0.24)',
+                velvetSheen: 'rgba(255, 255, 230, 0.42)',
+                glow: 'rgba(250, 204, 21, 0.16)',
+                pollen: '#92400e'
+            },
+            alabaster: {
+                name: 'Alba',
+                accentText: 'text-stone-200',
+                deep: '#78716c',
+                base: '#a8a29e',
+                mid: '#e7e5e4',
+                bright: '#fafaf9',
+                edge: '#ffffff',
+                vein: 'rgba(120, 113, 108, 0.20)',
+                velvetSheen: 'rgba(255, 255, 255, 0.55)',
+                glow: 'rgba(255, 255, 255, 0.14)',
+                pollen: '#f59e0b'
+            }
+        };
+
+        // Estado global de la simulación
+        let currentPaletteKey = 'velvet';
+        let progress = 0;           // 0.0 -> 1.0 (0..0.78 crecimiento, 0.78..0.92 vista superior, 0.92..1.0 mensaje)
+        let isPlaying = true;
+        let lastTimestamp = 0;
+        let ambientTime = 0;
+        const TOTAL_DURATION = 22.0; // Segundos totales incluyendo transición cenital y mensaje final
+
+        // Dimensiones lógicas y DPR
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+
+        // Datos procedurales determinísticos
+        let rootsData = [];
+        let thornsData = [];
+        let particles = [];
+        let soilSpecks = [];
+
+        // Funciones matemáticas auxiliares
+        const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const smoothstep = (edge0, edge1, x) => {
+            const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+            return t * t * (3 - 2 * t);
+        };
+        const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+        const easeInOutSine = t => -(Math.cos(Math.PI * t) - 1) / 2;
+
+        function mulberry32(seed) {
+            return function() {
+                let t = seed += 0x6D2B79F5;
+                t = Math.imul(t ^ t >>> 15, t | 1);
+                t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        // Inicialización de raíces leñosas, aguijones del tallo y atmósfera
+        function initProceduralElements() {
+            const rand = mulberry32(8082026);
+            rootsData = [];
+
+            // 14 raíces principales leñosas con ramificaciones laterales
+            for (let i = 0; i < 14; i++) {
+                const spread = (i / 13 - 0.5) * 2.2;
+                const length = 50 + rand() * 80;
+                const curve1 = (rand() - 0.5) * 40 + spread * 35;
+                const curve2 = (rand() - 0.5) * 55 + spread * 55;
+                const thickness = 1.6 + rand() * 1.8;
+                const delay = rand() * 0.14;
+
+                const subRoots = [];
+                const numSub = 1 + Math.floor(rand() * 2);
+                for (let s = 0; s < numSub; s++) {
+                    subRoots.push({
+                        tStart: 0.25 + rand() * 0.45,
+                        angleOffset: (rand() > 0.5 ? 1 : -1) * (0.35 + rand() * 0.45),
+                        lenRatio: 0.32 + rand() * 0.32
+                    });
+                }
+
+                rootsData.push({
+                    spread,
+                    length,
+                    curve1,
+                    curve2,
+                    thickness,
+                    delay,
+                    subRoots
+                });
+            }
+
+            // Aguijones (espinas curvas características del rosal) alternados en el tallo
+            thornsData = [
+                { t: 0.16, side: 1, size: 7.5, startP: 0.18 },
+                { t: 0.27, side: -1, size: 8.5, startP: 0.24 },
+                { t: 0.40, side: 1, size: 8.0, startP: 0.30 },
+                { t: 0.53, side: -1, size: 7.5, startP: 0.36 },
+                { t: 0.66, side: 1, size: 7.0, startP: 0.42 },
+                { t: 0.78, side: -1, size: 6.2, startP: 0.48 },
+                { t: 0.88, side: 1, size: 5.2, startP: 0.53 }
+            ];
+
+            // Partículas minerales del sustrato
+            soilSpecks = [];
+            for (let i = 0; i < 95; i++) {
+                soilSpecks.push({
+                    rx: (rand() - 0.5) * 1.45,
+                    ry: rand(),
+                    size: 0.8 + rand() * 2.3,
+                    alpha: 0.06 + rand() * 0.14
+                });
+            }
+
+            // Partículas de luz y polen flotante
+            particles = [];
+            for (let i = 0; i < 50; i++) {
+                particles.push({
+                    x: rand(),
+                    y: rand(),
+                    radius: 0.8 + rand() * 2.2,
+                    speedY: -0.007 - rand() * 0.015,
+                    driftFreq: 0.4 + rand() * 1.2,
+                    driftAmp: 10 + rand() * 24,
+                    phase: rand() * Math.PI * 2,
+                    alphaBase: 0.22 + rand() * 0.55,
+                    isPollen: rand() > 0.45
+                });
+            }
+        }
+
+        function resizeCanvas() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function getCubicBezierPoint(p0, p1, p2, p3, t) {
+            const u = 1 - t;
+            const tt = t * t;
+            const uu = u * u;
+            const uuu = uu * u;
+            const ttt = tt * t;
+
+            return {
+                x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
+                y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y
+            };
+        }
+
+        function getCubicBezierTangent(p0, p1, p2, p3, t) {
+            const u = 1 - t;
+            const dx = 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x);
+            const dy = 3 * u * u * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y);
+            const len = Math.hypot(dx, dy) || 1;
+            return { x: dx / len, y: dy / len };
+        }
+
+        function updateStageIndicator(p) {
+            let text = '';
+            if (p < 0.12) {
+                text = 'Fase I · Enraizamiento y corona leñosa subterránea';
+            } else if (p < 0.28) {
+                text = 'Fase II · Crecimiento del tallo y formación de aguijones';
+            } else if (p < 0.44) {
+                text = 'Fase III · Despliegue de hojas compuestas aserradas';
+            } else if (p < 0.58) {
+                text = 'Fase IV · Engrosamiento del botón y apertura de sépalos';
+            } else if (p < 0.78) {
+                text = 'Fase V · Antesis espiral: despliegue concéntrico de pétalos';
+            } else if (p < 0.91) {
+                text = 'Fase VI · Elevación de cámara a perspectiva cenital';
+            } else {
+                text = 'Fase VII · Plenitud floral · Vista superior';
+            }
+            if (stageLabel.textContent !== text) {
+                stageLabel.textContent = text;
+            }
+        }
+
+        /**
+         * ENTORNO ATMOSFÉRICO Y ESTRATO DE TIERRA
+         */
+        function drawEnvironment(groundY, centerX, pal, p, topViewT) {
+            const bgGrad = ctx.createRadialGradient(
+                centerX, lerp(groundY * 0.48, height * 0.52, topViewT), 20,
+                centerX, lerp(groundY * 0.52, height * 0.52, topViewT), Math.max(width, height) * 0.85
+            );
+            bgGrad.addColorStop(0, '#13161d');
+            bgGrad.addColorStop(0.55, '#090b0f');
+            bgGrad.addColorStop(1, '#040507');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Halo luminoso detrás de la rosa al pigmentar y en la vista superior
+            const bloomGlow = smoothstep(0.45, 0.78, p);
+            if (bloomGlow > 0.01) {
+                const flowerCenterY = lerp(groundY - Math.min(height * 0.54, 420), height * 0.53, topViewT);
+                const aura = ctx.createRadialGradient(
+                    centerX, flowerCenterY, 10,
+                    centerX, flowerCenterY, Math.min(width, height) * lerp(0.44, 0.52, topViewT)
+                );
+                aura.addColorStop(0, pal.glow);
+                aura.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.save();
+                ctx.globalAlpha = bloomGlow;
+                ctx.fillStyle = aura;
+                ctx.fillRect(0, 0, width, height);
+                ctx.restore();
+            }
+
+            // El estrato subterráneo se desvanece suavemente al elevar la cámara hacia arriba
+            const soilAlpha = 1 - smoothstep(0.0, 0.75, topViewT);
+            if (soilAlpha <= 0.005) return;
+
+            ctx.save();
+            ctx.globalAlpha = soilAlpha;
+
+            // Estrato subterráneo
+            const soilGrad = ctx.createLinearGradient(0, groundY, 0, height);
+            soilGrad.addColorStop(0, 'rgba(22, 18, 15, 0.94)');
+            soilGrad.addColorStop(0.28, 'rgba(13, 11, 10, 0.97)');
+            soilGrad.addColorStop(1, 'rgba(6, 7, 9, 1)');
+            ctx.fillStyle = soilGrad;
+            ctx.fillRect(0, groundY, width, height - groundY);
+
+            ctx.fillStyle = '#a89f91';
+            for (let i = 0; i < soilSpecks.length; i++) {
+                const s = soilSpecks[i];
+                const sx = centerX + s.rx * Math.min(width * 0.46, 370);
+                const sy = groundY + 12 + s.ry * (height - groundY - 20);
+                ctx.globalAlpha = s.alpha * soilAlpha;
+                ctx.beginPath();
+                ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = soilAlpha;
+
+            // Línea de horizonte del sustrato
+            const lineWidth = Math.min(width * 0.72, 640);
+            const lineGrad = ctx.createLinearGradient(centerX - lineWidth / 2, 0, centerX + lineWidth / 2, 0);
+            lineGrad.addColorStop(0, 'rgba(120, 113, 108, 0)');
+            lineGrad.addColorStop(0.25, 'rgba(120, 113, 108, 0.22)');
+            lineGrad.addColorStop(0.5, 'rgba(168, 162, 158, 0.35)');
+            lineGrad.addColorStop(0.75, 'rgba(120, 113, 108, 0.22)');
+            lineGrad.addColorStop(1, 'rgba(120, 113, 108, 0)');
+
+            ctx.strokeStyle = lineGrad;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(centerX - lineWidth / 2, groundY);
+            ctx.lineTo(centerX + lineWidth / 2, groundY);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**
+         * SISTEMA RADICULAR LEÑOSO Y CORONA BASAL DEL ROSAL
+         */
+        function drawCrownAndRoots(crownX, crownY, scale, growP) {
+            const rootGrowthGlobal = smoothstep(0.0, 0.38, growP);
+
+            ctx.save();
+            ctx.lineCap = 'round';
+
+            // Raíces leñosas ramificadas
+            for (let i = 0; i < rootsData.length; i++) {
+                const r = rootsData[i];
+                const localT = clamp((rootGrowthGlobal - r.delay) / (1 - r.delay), 0, 1);
+                if (localT <= 0.001) continue;
+
+                const easeT = easeOutCubic(localT);
+                const startX = crownX + r.spread * 12 * scale;
+                const startY = crownY + 8 * scale;
+
+                const p0 = { x: startX, y: startY };
+                const p1 = { x: startX + r.curve1 * 0.55 * scale, y: startY + r.length * 0.35 * scale };
+                const p2 = { x: startX + r.curve2 * scale, y: startY + r.length * 0.72 * scale };
+                const p3 = { x: startX + (r.curve2 * 1.2) * scale, y: startY + r.length * scale };
+
+                const steps = 16;
+                const maxStep = Math.ceil(steps * easeT);
+
+                for (let s = 0; s < maxStep; s++) {
+                    const t0 = (s / steps) * easeT;
+                    const t1 = ((s + 1) / steps) * easeT;
+                    const pt0 = getCubicBezierPoint(p0, p1, p2, p3, t0);
+                    const pt1 = getCubicBezierPoint(p0, p1, p2, p3, t1);
+
+                    const alpha = (1 - t0 * 0.6) * 0.82;
+                    ctx.strokeStyle = `rgba(178, 146, 114, ${alpha})`;
+                    ctx.lineWidth = Math.max(0.5, r.thickness * scale * (1 - t0 * 0.72));
+                    ctx.beginPath();
+                    ctx.moveTo(pt0.x, pt0.y);
+                    ctx.lineTo(pt1.x, pt1.y);
+                    ctx.stroke();
+                }
+
+                // Raicillas absorbentes
+                for (let sub of r.subRoots) {
+                    if (easeT > sub.tStart) {
+                        const subT = clamp((easeT - sub.tStart) / (1 - sub.tStart), 0, 1);
+                        const origin = getCubicBezierPoint(p0, p1, p2, p3, sub.tStart);
+                        const tang = getCubicBezierTangent(p0, p1, p2, p3, sub.tStart);
+                        const angle = Math.atan2(tang.y, tang.x) + sub.angleOffset;
+                        const subLen = r.length * sub.lenRatio * scale * subT;
+
+                        ctx.strokeStyle = 'rgba(198, 172, 142, 0.5)';
+                        ctx.lineWidth = 0.75 * scale;
+                        ctx.beginPath();
+                        ctx.moveTo(origin.x, origin.y);
+                        ctx.quadraticCurveTo(
+                            origin.x + Math.cos(angle + 0.25) * subLen * 0.5,
+                            origin.y + Math.sin(angle + 0.25) * subLen * 0.5,
+                            origin.x + Math.cos(angle) * subLen,
+                            origin.y + Math.sin(angle) * subLen
+                        );
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // Corona leñosa (cuello de la raíz de donde emerge el tallo principal)
+            const crownGrow = easeOutCubic(smoothstep(0.0, 0.22, growP));
+            if (crownGrow > 0.01) {
+                ctx.translate(crownX, crownY);
+                ctx.scale(crownGrow, crownGrow);
+
+                const cGrad = ctx.createRadialGradient(-4 * scale, -4 * scale, 2, 0, 0, 24 * scale);
+                cGrad.addColorStop(0, '#8c6239');
+                cGrad.addColorStop(0.55, '#593a1e');
+                cGrad.addColorStop(1, '#2b1a0c');
+
+                ctx.fillStyle = cGrad;
+                ctx.beginPath();
+                ctx.moveTo(-7 * scale, -14 * scale);
+                ctx.bezierCurveTo(-18 * scale, -4 * scale, -22 * scale, 10 * scale, -14 * scale, 16 * scale);
+                ctx.quadraticCurveTo(0, 20 * scale, 14 * scale, 16 * scale);
+                ctx.bezierCurveTo(22 * scale, 10 * scale, 18 * scale, -4 * scale, 7 * scale, -14 * scale);
+                ctx.closePath();
+                ctx.fill();
+
+                // Textura de corteza leñosa
+                ctx.strokeStyle = 'rgba(30, 16, 6, 0.5)';
+                ctx.lineWidth = 1.1 * scale;
+                for (let k = -2; k <= 2; k++) {
+                    ctx.beginPath();
+                    ctx.moveTo(k * 3 * scale, -11 * scale);
+                    ctx.quadraticCurveTo(k * 6 * scale, 2 * scale, k * 5 * scale, 15 * scale);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * GEOMETRÍA DEL TALLO DEL ROSAL
+         */
+        function computeStemGeometry(crownX, crownY, maxStemHeight, scale, growP) {
+            const stemGrow = easeOutCubic(smoothstep(0.08, 0.62, growP));
+            const currentHeight = maxStemHeight * stemGrow;
+
+            const p0 = { x: crownX, y: crownY - 10 * scale };
+            const p1 = {
+                x: crownX - 9 * scale * stemGrow,
+                y: p0.y - currentHeight * 0.34
+            };
+            const p2 = {
+                x: crownX + 10 * scale * stemGrow,
+                y: p0.y - currentHeight * 0.68
+            };
+            const p3 = {
+                x: crownX + 1 * scale * stemGrow,
+                y: p0.y - currentHeight
+            };
+
+            return { p0, p1, p2, p3, stemGrow, currentHeight };
+        }
+
+        /**
+         * RENDERIZADO DEL TALLO SEMILEÑOSO CON AGUIJONES (ESPINAS CURVAS)
+         */
+        function drawStemAndThorns(stemGeo, scale, growP) {
+            if (stemGeo.stemGrow <= 0.005) return;
+
+            const { p0, p1, p2, p3, stemGrow } = stemGeo;
+            const segments = 52;
+            const baseRadius = (5.4 + 1.4 * stemGrow) * scale;
+            const tipRadius = (3.0 + 0.7 * stemGrow) * scale;
+
+            const leftPts = [];
+            const rightPts = [];
+
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const pt = getCubicBezierPoint(p0, p1, p2, p3, t);
+                const tang = getCubicBezierTangent(p0, p1, p2, p3, t);
+                const nx = -tang.y;
+                const ny = tang.x;
+
+                const r = lerp(baseRadius, tipRadius, Math.pow(t, 0.8));
+                leftPts.push({ x: pt.x + nx * r, y: pt.y + ny * r });
+                rightPts.push({ x: pt.x - nx * r, y: pt.y - ny * r });
+            }
+
+            // 1. Dibujar aguijones (espinas características de Rosa spp.)
+            for (let thorn of thornsData) {
+                if (stemGrow < thorn.t) continue;
+                const thornGrow = easeOutCubic(smoothstep(thorn.startP, thorn.startP + 0.14, growP));
+                if (thornGrow <= 0.01) continue;
+
+                const pt = getCubicBezierPoint(p0, p1, p2, p3, thorn.t);
+                const tang = getCubicBezierTangent(p0, p1, p2, p3, thorn.t);
+                const nx = -tang.y * thorn.side;
+                const ny = tang.x * thorn.side;
+                const stemR = lerp(baseRadius, tipRadius, Math.pow(thorn.t, 0.8)) * 0.85;
+
+                const baseX = pt.x + nx * stemR;
+                const baseY = pt.y + ny * stemR;
+                const tSize = thorn.size * scale * thornGrow;
+
+                // Espina ancha en la base y curvada ligeramente hacia abajo
+                const upX = baseX - tang.x * tSize * 0.65;
+                const upY = baseY - tang.y * tSize * 0.65;
+                const downX = baseX + tang.x * tSize * 0.65;
+                const downY = baseY + tang.y * tSize * 0.65;
+                const tipX = baseX + nx * tSize * 1.25 + tang.x * tSize * 0.42;
+                const tipY = baseY + ny * tSize * 1.25 + tang.y * tSize * 0.42;
+
+                const thornGrad = ctx.createLinearGradient(baseX, baseY, tipX, tipY);
+                thornGrad.addColorStop(0, '#5a6e36');
+                thornGrad.addColorStop(0.55, '#8f3b3b');
+                thornGrad.addColorStop(1, '#d4a373');
+
+                ctx.fillStyle = thornGrad;
+                ctx.beginPath();
+                ctx.moveTo(upX, upY);
+                ctx.quadraticCurveTo(
+                    baseX + nx * tSize * 0.7 - tang.x * tSize * 0.1,
+                    baseY + ny * tSize * 0.7 - tang.y * tSize * 0.1,
+                    tipX,
+                    tipY
+                );
+                ctx.quadraticCurveTo(
+                    baseX + nx * tSize * 0.45 + tang.x * tSize * 0.35,
+                    baseY + ny * tSize * 0.45 + tang.y * tSize * 0.35,
+                    downX,
+                    downY
+                );
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 2. Dibujar cuerpo del tallo
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(leftPts[0].x, leftPts[0].y);
+            for (let i = 1; i <= segments; i++) ctx.lineTo(leftPts[i].x, leftPts[i].y);
+            for (let i = segments; i >= 0; i--) ctx.lineTo(rightPts[i].x, rightPts[i].y);
+            ctx.closePath();
+
+            const midPt = getCubicBezierPoint(p0, p1, p2, p3, 0.5);
+            const cylGrad = ctx.createLinearGradient(midPt.x - baseRadius * 1.4, 0, midPt.x + baseRadius * 1.4, 0);
+            cylGrad.addColorStop(0, '#749e52');
+            cylGrad.addColorStop(0.35, '#4c7832');
+            cylGrad.addColorStop(0.75, '#2b4d1b');
+            cylGrad.addColorStop(1, '#172b0e');
+
+            ctx.fillStyle = cylGrad;
+            ctx.fill();
+
+            // Tono leñoso en la base y antocianina rojiza en la parte superior joven
+            const vertGrad = ctx.createLinearGradient(p0.x, p0.y, p3.x, p3.y);
+            vertGrad.addColorStop(0, 'rgba(110, 78, 46, 0.85)');
+            vertGrad.addColorStop(0.18, 'rgba(75, 110, 48, 0.15)');
+            vertGrad.addColorStop(0.78, 'rgba(135, 45, 55, 0.22)');
+            vertGrad.addColorStop(1, 'rgba(155, 50, 60, 0.38)');
+            ctx.fillStyle = vertGrad;
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /**
+         * RENDERIZADO DE UN FOLIOLO OVADO CON MARGEN ASERRADO Y NERVADURAS
+         */
+        function drawLeaflet(x, y, angle, length, width, isReddishYoung, scale) {
+            if (length <= 1) return;
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+
+            const L = length;
+            const W = width;
+            const teeth = 9; // Dientes del margen aserrado
+
+            const leafletPath = new Path2D();
+            leafletPath.moveTo(0, 0);
+
+            // Borde superior aserrado
+            for (let i = 1; i <= teeth; i++) {
+                const t = i / teeth;
+                const env = Math.sin(Math.pow(t, 0.78) * Math.PI);
+                const px = L * t;
+                const py = -W * 0.5 * env;
+                if (i < teeth) {
+                    const toothPeakX = px + (L / teeth) * 0.22;
+                    const toothPeakY = py - 1.6 * scale * env;
+                    leafletPath.lineTo(toothPeakX, toothPeakY);
+                }
+                leafletPath.lineTo(px, py);
+            }
+
+            // Borde inferior aserrado de regreso a la base
+            for (let i = teeth - 1; i >= 1; i--) {
+                const t = i / teeth;
+                const env = Math.sin(Math.pow(t, 0.78) * Math.PI);
+                const px = L * t;
+                const py = W * 0.5 * env;
+                const toothPeakX = px + (L / teeth) * 0.22;
+                const toothPeakY = py + 1.6 * scale * env;
+                leafletPath.lineTo(toothPeakX, toothPeakY);
+                leafletPath.lineTo(px, py);
+            }
+            leafletPath.closePath();
+
+            // Degradado foliar (verde oscuro brillante con tintes rojizos en brotes jóvenes)
+            const fGrad = ctx.createLinearGradient(0, -W * 0.5, L, W * 0.5);
+            if (isReddishYoung > 0.15) {
+                fGrad.addColorStop(0, '#3e5e28');
+                fGrad.addColorStop(0.55, '#5b7a38');
+                fGrad.addColorStop(1, '#8c3b42');
+            } else {
+                fGrad.addColorStop(0, '#27471a');
+                fGrad.addColorStop(0.45, '#3f6e2b');
+                fGrad.addColorStop(0.85, '#5c9142');
+                fGrad.addColorStop(1, '#7ab05d');
+            }
+
+            ctx.fillStyle = fGrad;
+            ctx.fill(leafletPath);
+
+            // Borde sutil rojizo-dorado característico de las hojas de rosal
+            ctx.strokeStyle = 'rgba(165, 95, 85, 0.45)';
+            ctx.lineWidth = 0.7 * scale;
+            ctx.stroke(leafletPath);
+
+            // Nervadura central y nervios secundarios pinnados
+            ctx.save();
+            ctx.clip(leafletPath);
+
+            // Sombra en la mitad inferior del foliolo
+            ctx.fillStyle = 'rgba(10, 24, 8, 0.24)';
+            ctx.fillRect(0, 0, L, W * 0.6);
+
+            // Nervio central
+            ctx.strokeStyle = 'rgba(185, 218, 145, 0.42)';
+            ctx.lineWidth = 1.0 * scale;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(L * 0.94, 0);
+            ctx.stroke();
+
+            // Nervios laterales secundarios
+            ctx.strokeStyle = 'rgba(170, 210, 135, 0.24)';
+            ctx.lineWidth = 0.6 * scale;
+            for (let v = 1; v <= 5; v++) {
+                const vx = L * (v / 6.2);
+                const vw = W * 0.42 * Math.sin((v / 6.2) * Math.PI);
+                ctx.beginPath();
+                ctx.moveTo(vx, 0);
+                ctx.quadraticCurveTo(vx + L * 0.05, -vw * 0.5, vx + L * 0.09, -vw * 0.9);
+                ctx.moveTo(vx, 0);
+                ctx.quadraticCurveTo(vx + L * 0.05, vw * 0.5, vx + L * 0.09, vw * 0.9);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        /**
+         * HOJA COMPUESTA IMPARIPINNADA (RAQUIS + ESTÍPULAS + 3 A 5 FOLIOLOS)
+         */
+        function drawCompoundRoseLeaf(stemGeo, config, scale, growP) {
+            const grow = easeOutCubic(smoothstep(config.startP, config.endP, growP));
+            if (grow <= 0.005) return;
+
+            const attachPt = getCubicBezierPoint(stemGeo.p0, stemGeo.p1, stemGeo.p2, stemGeo.p3, config.attachT);
+            const side = config.side;
+            const unfurl = easeInOutSine(smoothstep(config.startP + 0.03, config.endP + 0.06, growP));
+            const youngTint = 1 - smoothstep(config.startP + 0.08, config.endP + 0.18, growP);
+
+            const baseAngle = -Math.PI / 2 + side * lerp(0.25, config.spreadAngle, unfurl);
+            const rachisLen = config.rachisLen * scale * grow;
+
+            const dirX = Math.cos(baseAngle);
+            const dirY = Math.sin(baseAngle);
+            const perpX = -dirY * side;
+            const perpY = dirX * side;
+
+            const arch = config.arch * scale * unfurl;
+            const r0 = { x: attachPt.x, y: attachPt.y };
+            const r1 = {
+                x: r0.x + dirX * rachisLen * 0.45 + perpX * arch * 0.35,
+                y: r0.y + dirY * rachisLen * 0.45 + perpY * arch * 0.35
+            };
+            const r2 = {
+                x: r0.x + dirX * rachisLen + perpX * arch,
+                y: r0.y + dirY * rachisLen + perpY * arch + arch * 0.25
+            };
+
+            // Dibujar raquis (pecíolo central de la hoja compuesta)
+            ctx.save();
+            ctx.strokeStyle = youngTint > 0.3 ? '#7c3a3e' : '#4a7031';
+            ctx.lineWidth = 1.6 * scale * Math.sqrt(grow);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(r0.x, r0.y);
+            ctx.quadraticCurveTo(r1.x, r1.y, r2.x, r2.y);
+            ctx.stroke();
+
+            // Estípulas adnadas en la base del pecíolo
+            const stipLen = 11 * scale * grow;
+            ctx.fillStyle = '#4e7834';
+            ctx.beginPath();
+            ctx.moveTo(r0.x, r0.y);
+            ctx.lineTo(r0.x + dirX * stipLen + perpX * 4 * scale, r0.y + dirY * stipLen + perpY * 4 * scale);
+            ctx.lineTo(r0.x + dirX * stipLen * 0.5, r0.y + dirY * stipLen * 0.5);
+            ctx.closePath();
+            ctx.fill();
+
+            // Calcular puntos de inserción de los pares de foliolos laterales
+            const pairs = config.leafletPairs; // 1 (hoja trifoliada) o 2 (hoja pentafoliada)
+            for (let pair = 0; pair < pairs; pair++) {
+                const tPos = pairs === 1 ? 0.56 : (pair === 0 ? 0.40 : 0.72);
+                const u = 1 - tPos;
+                const px = u * u * r0.x + 2 * u * tPos * r1.x + tPos * tPos * r2.x;
+                const py = u * u * r0.y + 2 * u * tPos * r1.y + tPos * tPos * r2.y;
+
+                const tangX = 2 * u * (r1.x - r0.x) + 2 * tPos * (r2.x - r1.x);
+                const tangY = 2 * u * (r1.y - r0.y) + 2 * tPos * (r2.y - r1.y);
+                const tangAng = Math.atan2(tangY, tangX);
+
+                const pairScale = (pair === 0 && pairs === 2 ? 0.78 : 0.92) * grow;
+                const fLen = config.leafletLen * scale * pairScale;
+                const fWid = config.leafletWid * scale * pairScale;
+                const splay = lerp(0.35, 1.08, unfurl);
+
+                // Foliolo superior e inferior del par
+                drawLeaflet(px, py, tangAng - splay, fLen, fWid, youngTint, scale);
+                drawLeaflet(px, py, tangAng + splay, fLen, fWid, youngTint, scale);
+            }
+
+            // Foliolo terminal (apical, el más grande)
+            const endTangX = r2.x - r1.x;
+            const endTangY = r2.y - r1.y;
+            const endAng = Math.atan2(endTangY, endTangX);
+            drawLeaflet(
+                r2.x,
+                r2.y,
+                endAng,
+                config.leafletLen * 1.15 * scale * grow,
+                config.leafletWid * 1.12 * scale * grow,
+                youngTint,
+                scale
+            );
+
+            ctx.restore();
+        }
+
+        /**
+         * PÉTALO ATERCIOPELADO DE ROSA CON FORMA OBOVADA-CORDADA Y BORDE REVOLUTO
+         */
+        function drawRosePetal(opts, pal, scale) {
+            const {
+                angle,          // Rotación respecto al eje vertical de la flor
+                length,         // Altura del pétalo
+                width,          // Anchura máxima en el tercio superior
+                cupCurve,       // Curvatura envolvente hacia adentro o hacia afuera
+                shiftX,         // Desplazamiento lateral en el receptáculo
+                shiftY,         // Desplazamiento vertical en el receptáculo
+                depthShade,     // Oscurecimiento por profundidad (-1 fondo, +1 frente iluminado)
+                lipCurl,        // Intensidad del borde enrollado hacia afuera (0..1)
+                seed            // Semilla determinística para micro-venación
+            } = opts;
+
+            ctx.save();
+            ctx.translate(shiftX * scale, shiftY * scale);
+            ctx.rotate(angle);
+
+            const L = length * scale;
+            const W = width * scale;
+            const curve = cupCurve * scale;
+
+            // Silueta característica del pétalo de rosa: uña estrecha en la base, cuerpo amplio redondeado y leve escotadura apical
+            const petalPath = new Path2D();
+            petalPath.moveTo(0, 0);
+            // Flanco izquierdo
+            petalPath.bezierCurveTo(
+                -W * 0.42 - curve * 0.25, -L * 0.18,
+                -W * 0.78 - curve * 0.75, -L * 0.62,
+                -W * 0.34, -L * 0.96
+            );
+            // Ápice ondulado / ligeramente acorazonado
+            petalPath.bezierCurveTo(
+                -W * 0.14, -L * 1.03,
+                W * 0.14, -L * 1.03,
+                W * 0.34, -L * 0.96
+            );
+            // Flanco derecho
+            petalPath.bezierCurveTo(
+                W * 0.78 - curve * 0.75, -L * 0.62,
+                W * 0.42 - curve * 0.25, -L * 0.18,
+                0, 0
+            );
+            petalPath.closePath();
+
+            // Degradado aterciopelado principal
+            const pGrad = ctx.createRadialGradient(0, -L * 0.12, 2 * scale, 0, -L * 0.55, L * 0.98);
+            pGrad.addColorStop(0, pal.deep);
+            pGrad.addColorStop(0.28, pal.base);
+            pGrad.addColorStop(0.68, pal.mid);
+            pGrad.addColorStop(0.92, pal.bright);
+            pGrad.addColorStop(1, pal.edge);
+
+            ctx.fillStyle = pGrad;
+            ctx.fill(petalPath);
+
+            ctx.save();
+            ctx.clip(petalPath);
+
+            // Sombra o brillo direccional según posición en la espiral
+            if (depthShade < 0) {
+                ctx.fillStyle = `rgba(12, 2, 8, ${Math.abs(depthShade) * 0.46})`;
+                ctx.fillRect(-W, -L * 1.1, W * 2, L * 1.2);
+            } else if (depthShade > 0) {
+                const sheen = ctx.createRadialGradient(-W * 0.18, -L * 0.58, 1, 0, -L * 0.55, W * 0.85);
+                sheen.addColorStop(0, pal.velvetSheen);
+                sheen.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = sheen;
+                ctx.fillRect(-W, -L * 1.1, W * 2, L * 1.2);
+            }
+
+            // Venación radial fina del pétalo
+            const rand = mulberry32(seed);
+            const veins = 13;
+            for (let v = 0; v < veins; v++) {
+                const norm = (v / (veins - 1)) * 2 - 1;
+                const spread = norm + (rand() - 0.5) * 0.06;
+                ctx.strokeStyle = pal.vein;
+                ctx.lineWidth = (Math.abs(norm) < 0.1 ? 0.95 : 0.55) * scale;
+                ctx.beginPath();
+                ctx.moveTo(spread * 2 * scale, -2 * scale);
+                ctx.bezierCurveTo(
+                    spread * W * 0.45, -L * 0.35,
+                    spread * W * 0.62, -L * 0.72,
+                    spread * W * 0.35, -L * 0.98
+                );
+                ctx.stroke();
+            }
+
+            // Borde superior reflejado / enrollado hacia atrás (efecto característico de la rosa abierta)
+            if (lipCurl > 0.05) {
+                const lipGrad = ctx.createLinearGradient(0, -L * 0.76, 0, -L * 1.03);
+                lipGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                lipGrad.addColorStop(0.45, `rgba(20, 4, 12, ${0.28 * lipCurl})`);
+                lipGrad.addColorStop(0.75, pal.bright);
+                lipGrad.addColorStop(1, pal.edge);
+
+                ctx.fillStyle = lipGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, -L * 0.94, W * 0.56, L * 0.14 * lipCurl, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+
+            // Filo luminoso que delinea la superposición entre pétalos
+            ctx.strokeStyle = 'rgba(255, 225, 235, 0.24)';
+            ctx.lineWidth = 0.75 * scale;
+            ctx.stroke(petalPath);
+
+            ctx.restore();
+        }
+
+        /**
+         * RECEPTÁCULO (HIPANTO) Y 5 SÉPALOS FOLIÁCEOS QUE SE REFLEJAN AL ABRIRSE LA FLOR
+         */
+        function drawHipanthiumAndSepals(openGlobal, scale, isFrontLayer) {
+            const sepalReflex = easeInOutSine(smoothstep(0.46, 0.86, openGlobal));
+
+            if (!isFrontLayer) {
+                // Sépalos posteriores que asoman detrás del capullo
+                const backSepals = [-0.42, 0.42];
+                for (let sAng of backSepals) {
+                    const ang = sAng + Math.sign(sAng) * sepalReflex * 1.35;
+                    drawSingleSepal(ang, 44 * scale, 9.5 * scale, true, scale);
+                }
+            } else {
+                // Hipanto (cáliz engrosado en la base de la rosa)
+                const hypGrad = ctx.createRadialGradient(-3 * scale, -4 * scale, 1, 0, -4 * scale, 13 * scale);
+                hypGrad.addColorStop(0, '#78a354');
+                hypGrad.addColorStop(0.6, '#486e2c');
+                hypGrad.addColorStop(1, '#263d15');
+
+                ctx.fillStyle = hypGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, -4 * scale, 9.5 * scale, 7.5 * scale, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 3 Sépalos frontales (2 laterales + 1 central) que primero abrazan el botón y luego se curvan hacia abajo
+                const frontConfigs = [
+                    { baseAng: -0.26, reflexDir: -1, len: 48 },
+                    { baseAng: 0.26, reflexDir: 1, len: 48 },
+                    { baseAng: 0.02, reflexDir: 1, len: 42 }
+                ];
+
+                for (let cfg of frontConfigs) {
+                    const ang = cfg.baseAng + cfg.reflexDir * sepalReflex * 1.68;
+                    drawSingleSepal(ang, cfg.len * scale, 8.5 * scale, false, scale);
+                }
+            }
+        }
+
+        function drawSingleSepal(angle, length, width, isBack, scale) {
+            ctx.save();
+            ctx.translate(0, -5 * scale);
+            ctx.rotate(angle);
+
+            const sepPath = new Path2D();
+            sepPath.moveTo(0, 0);
+            sepPath.bezierCurveTo(-width, -length * 0.28, -width * 0.65, -length * 0.72, 0, -length);
+            sepPath.bezierCurveTo(width * 0.65, -length * 0.72, width, -length * 0.28, 0, 0);
+            sepPath.closePath();
+
+            const sGrad = ctx.createLinearGradient(0, 0, 0, -length);
+            if (isBack) {
+                sGrad.addColorStop(0, '#2c4a1b');
+                sGrad.addColorStop(1, '#4a7331');
+            } else {
+                sGrad.addColorStop(0, '#3e6626');
+                sGrad.addColorStop(0.65, '#629442');
+                sGrad.addColorStop(1, '#8ab867');
+            }
+
+            ctx.fillStyle = sGrad;
+            ctx.fill(sepPath);
+
+            // Apéndices foliáceos típicos de los sépalos de rosa
+            ctx.strokeStyle = isBack ? '#3e6626' : '#6c9e49';
+            ctx.lineWidth = 1.1 * scale;
+            ctx.beginPath();
+            ctx.moveTo(-width * 0.45, -length * 0.48);
+            ctx.lineTo(-width * 1.15, -length * 0.62);
+            ctx.moveTo(width * 0.45, -length * 0.55);
+            ctx.lineTo(width * 1.15, -length * 0.69);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**
+         * COROLA ESPIRAL DE LA ROSA (23 PÉTALOS EN 5 ANILLOS CONCÉNTRICOS - VISTA LATERAL)
+         */
+        function drawRoseFlower(stemGeo, pal, scale, growP) {
+            const budAppear = smoothstep(0.32, 0.52, growP);
+            if (budAppear <= 0.005) return;
+
+            const budSize = easeOutCubic(smoothstep(0.32, 0.68, growP));
+
+            // Apertura diferenciada por anillos (de afuera hacia adentro, fiel a la botánica de la rosa)
+            const openRing1 = easeInOutSine(smoothstep(0.54, 0.80, growP)); // Pétalos guardas exteriores
+            const openRing2 = easeInOutSine(smoothstep(0.62, 0.86, growP)); // Anillo exterior medio
+            const openRing3 = easeInOutSine(smoothstep(0.70, 0.92, growP)); // Anillo medio
+            const openRing4 = easeInOutSine(smoothstep(0.78, 0.96, growP)); // Anillo interior
+            const openCore  = easeInOutSine(smoothstep(0.85, 1.00, growP)); // Espiral central
+
+            const tip = stemGeo.p3;
+            const tang = getCubicBezierTangent(stemGeo.p0, stemGeo.p1, stemGeo.p2, stemGeo.p3, 1.0);
+            const stemAngle = Math.atan2(tang.y, tang.x) + Math.PI / 2;
+
+            ctx.save();
+            ctx.translate(tip.x, tip.y);
+            ctx.rotate(stemAngle);
+
+            const currentScale = lerp(0.22, 1.0, budSize);
+            ctx.scale(currentScale, currentScale);
+
+            // 1. Sépalos posteriores
+            drawHipanthiumAndSepals(growP, scale, false);
+
+            // Base de la corola ligeramente por encima del hipanto
+            ctx.save();
+            ctx.translate(0, -6 * scale);
+
+            // --- ANILLO 1: Pétalos exteriores guardas (se abren ampliamente y se curvan hacia afuera) ---
+            drawRosePetal({
+                angle: lerp(-0.18, -0.78, openRing1),
+                length: 66,
+                width: 58,
+                cupCurve: lerp(14, -18, openRing1),
+                shiftX: -6,
+                shiftY: 0,
+                depthShade: -0.25,
+                lipCurl: openRing1 * 0.95,
+                seed: 11
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.18, 0.78, openRing1),
+                length: 66,
+                width: 58,
+                cupCurve: lerp(-14, 18, openRing1),
+                shiftX: 6,
+                shiftY: 0,
+                depthShade: -0.35,
+                lipCurl: openRing1 * 0.95,
+                seed: 12
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.0, -0.05, openRing1),
+                length: 72,
+                width: 64,
+                cupCurve: lerp(6, -12, openRing1),
+                shiftX: 0,
+                shiftY: -2,
+                depthShade: -0.55,
+                lipCurl: openRing1 * 0.8,
+                seed: 13
+            }, pal, scale);
+
+            // --- ANILLO 2: Segunda corona de pétalos amplios ---
+            drawRosePetal({
+                angle: lerp(-0.14, -0.58, openRing2),
+                length: 68,
+                width: 56,
+                cupCurve: lerp(12, -10, openRing2),
+                shiftX: -5,
+                shiftY: -2,
+                depthShade: 0.25,
+                lipCurl: openRing2 * 0.85,
+                seed: 21
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.14, 0.58, openRing2),
+                length: 68,
+                width: 56,
+                cupCurve: lerp(-12, 10, openRing2),
+                shiftX: 5,
+                shiftY: -2,
+                depthShade: -0.2,
+                lipCurl: openRing2 * 0.85,
+                seed: 22
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(-0.06, -0.32, openRing2),
+                length: 71,
+                width: 58,
+                cupCurve: lerp(8, -6, openRing2),
+                shiftX: -2,
+                shiftY: -3,
+                depthShade: -0.45,
+                lipCurl: openRing2 * 0.7,
+                seed: 23
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.06, 0.32, openRing2),
+                length: 71,
+                width: 58,
+                cupCurve: lerp(-8, 6, openRing2),
+                shiftX: 2,
+                shiftY: -3,
+                depthShade: -0.45,
+                lipCurl: openRing2 * 0.7,
+                seed: 24
+            }, pal, scale);
+
+            // --- ANILLO 3: Corona intermedia en copa ---
+            drawRosePetal({
+                angle: lerp(-0.10, -0.42, openRing3),
+                length: 66,
+                width: 52,
+                cupCurve: lerp(10, 2, openRing3),
+                shiftX: -4,
+                shiftY: -4,
+                depthShade: 0.35,
+                lipCurl: openRing3 * 0.65,
+                seed: 31
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.10, 0.42, openRing3),
+                length: 66,
+                width: 52,
+                cupCurve: lerp(-10, -2, openRing3),
+                shiftX: 4,
+                shiftY: -4,
+                depthShade: -0.15,
+                lipCurl: openRing3 * 0.65,
+                seed: 32
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(-0.02, -0.16, openRing3),
+                length: 68,
+                width: 54,
+                cupCurve: lerp(5, 4, openRing3),
+                shiftX: -1,
+                shiftY: -5,
+                depthShade: -0.35,
+                lipCurl: openRing3 * 0.55,
+                seed: 33
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.02, 0.16, openRing3),
+                length: 68,
+                width: 54,
+                cupCurve: lerp(-5, -4, openRing3),
+                shiftX: 1,
+                shiftY: -5,
+                depthShade: -0.3,
+                lipCurl: openRing3 * 0.55,
+                seed: 34
+            }, pal, scale);
+
+            // --- ANILLO 4: Pétalos interiores que envuelven el cono central ---
+            drawRosePetal({
+                angle: lerp(-0.07, -0.26, openRing4),
+                length: 62,
+                width: 46,
+                cupCurve: lerp(9, 10, openRing4),
+                shiftX: -3,
+                shiftY: -6,
+                depthShade: 0.4,
+                lipCurl: openRing4 * 0.45,
+                seed: 41
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.07, 0.26, openRing4),
+                length: 62,
+                width: 46,
+                cupCurve: lerp(-9, -10, openRing4),
+                shiftX: 3,
+                shiftY: -6,
+                depthShade: -0.1,
+                lipCurl: openRing4 * 0.45,
+                seed: 42
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.0, 0.04, openRing4),
+                length: 63,
+                width: 48,
+                cupCurve: lerp(4, 8, openRing4),
+                shiftX: 0,
+                shiftY: -6,
+                depthShade: -0.25,
+                lipCurl: openRing4 * 0.4,
+                seed: 43
+            }, pal, scale);
+
+            // --- NÚCLEO ESPIRAL CENTRAL (Cono apretado característico del corazón de la rosa) ---
+            drawRosePetal({
+                angle: lerp(-0.04, -0.13, openCore),
+                length: 56,
+                width: 38,
+                cupCurve: 11,
+                shiftX: -2,
+                shiftY: -7,
+                depthShade: 0.45,
+                lipCurl: openCore * 0.25,
+                seed: 51
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.04, 0.13, openCore),
+                length: 56,
+                width: 38,
+                cupCurve: -11,
+                shiftX: 2,
+                shiftY: -7,
+                depthShade: -0.15,
+                lipCurl: openCore * 0.25,
+                seed: 52
+            }, pal, scale);
+
+            // Pétalo central enrollado en espiral
+            drawRosePetal({
+                angle: lerp(-0.02, 0.03, openCore),
+                length: 53,
+                width: 32,
+                cupCurve: 12,
+                shiftX: 0,
+                shiftY: -7,
+                depthShade: 0.2,
+                lipCurl: openCore * 0.2,
+                seed: 53
+            }, pal, scale);
+
+            // --- PÉTALOS FRONTALES INFERIORES (abrazan la copa desde delante al abrirse) ---
+            drawRosePetal({
+                angle: lerp(-0.09, -0.46, openRing2),
+                length: 61,
+                width: 52,
+                cupCurve: lerp(8, -14, openRing2),
+                shiftX: -4,
+                shiftY: 1,
+                depthShade: 0.55,
+                lipCurl: openRing2 * 0.9,
+                seed: 61
+            }, pal, scale);
+
+            drawRosePetal({
+                angle: lerp(0.09, 0.46, openRing2),
+                length: 61,
+                width: 52,
+                cupCurve: lerp(-8, 14, openRing2),
+                shiftX: 4,
+                shiftY: 1,
+                depthShade: 0.15,
+                lipCurl: openRing2 * 0.9,
+                seed: 62
+            }, pal, scale);
+
+            // Pétalo frontal central que cae suavemente hacia adelante en la plena floración
+            const frontDroop = lerp(1.0, 0.76, openRing1);
+            drawRosePetal({
+                angle: lerp(0.01, -0.04, openRing1),
+                length: 64 * frontDroop,
+                width: 58,
+                cupCurve: lerp(4, -22, openRing1),
+                shiftX: 0,
+                shiftY: 2,
+                depthShade: 0.65,
+                lipCurl: openRing1 * 1.0,
+                seed: 63
+            }, pal, scale);
+
+            ctx.restore(); // Fin de la corola
+
+            // 2. Hipanto y sépalos frontales
+            drawHipanthiumAndSepals(growP, scale, true);
+
+            ctx.restore();
+        }
+
+        /**
+         * PÉTALO DE ROSA EN PERSPECTIVA CENITAL (VISTA DESDE ARRIBA)
+         */
+        function drawTopDownPetal(opts, pal, scale) {
+            const {
+                theta,          // Ángulo radial alrededor del eje central (0..2PI)
+                radialOffset,   // Distancia desde el centro de la rosa
+                length,         // Longitud radial hacia afuera
+                width,          // Anchura tangencial del pétalo
+                curlBack,       // Borde superior reflejado (0..1)
+                shade,          // Iluminación / profundidad (-1 sombra interna, +1 luz externa)
+                seed
+            } = opts;
+
+            ctx.save();
+            ctx.rotate(theta);
+            ctx.translate(0, -radialOffset * scale);
+
+            const L = length * scale;
+            const W = width * scale;
+
+            // Pétalo redondeado-reniforme visto desde arriba (abraza el círculo central)
+            const pPath = new Path2D();
+            pPath.moveTo(-W * 0.24, 2 * scale);
+            pPath.bezierCurveTo(
+                -W * 0.68, -L * 0.22,
+                -W * 0.76, -L * 0.78,
+                -W * 0.25, -L * 0.98
+            );
+            pPath.bezierCurveTo(
+                -W * 0.08, -L * 1.04,
+                W * 0.08, -L * 1.04,
+                W * 0.25, -L * 0.98
+            );
+            pPath.bezierCurveTo(
+                W * 0.76, -L * 0.78,
+                W * 0.68, -L * 0.22,
+                W * 0.24, 2 * scale
+            );
+            pPath.closePath();
+
+            // Degradado radial desde el corazón oscuro hacia el borde aterciopelado
+            const grad = ctx.createRadialGradient(0, 0, 2 * scale, 0, -L * 0.55, L * 1.08);
+            grad.addColorStop(0, pal.deep);
+            grad.addColorStop(0.28, pal.base);
+            grad.addColorStop(0.68, pal.mid);
+            grad.addColorStop(0.92, pal.bright);
+            grad.addColorStop(1, pal.edge);
+
+            ctx.fillStyle = grad;
+            ctx.fill(pPath);
+
+            ctx.save();
+            ctx.clip(pPath);
+
+            // Sombra de oclusión entre capas concéntricas
+            if (shade < 0) {
+                ctx.fillStyle = `rgba(10, 2, 8, ${Math.abs(shade) * 0.44})`;
+                ctx.fillRect(-W, -L * 1.15, W * 2, L * 1.3);
+            } else if (shade > 0) {
+                const sheen = ctx.createRadialGradient(0, -L * 0.65, 1, 0, -L * 0.65, W * 0.75);
+                sheen.addColorStop(0, pal.velvetSheen);
+                sheen.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = sheen;
+                ctx.fillRect(-W, -L * 1.15, W * 2, L * 1.3);
+            }
+
+            // Venación radial fina
+            const rand = mulberry32(seed);
+            const veins = 11;
+            for (let v = 0; v < veins; v++) {
+                const norm = (v / (veins - 1)) * 2 - 1;
+                const spread = norm + (rand() - 0.5) * 0.06;
+                ctx.strokeStyle = pal.vein;
+                ctx.lineWidth = 0.55 * scale;
+                ctx.beginPath();
+                ctx.moveTo(spread * W * 0.22, 0);
+                ctx.bezierCurveTo(
+                    spread * W * 0.52, -L * 0.35,
+                    spread * W * 0.56, -L * 0.72,
+                    spread * W * 0.28, -L * 0.98
+                );
+                ctx.stroke();
+            }
+
+            // Borde revoluto (doblez luminoso en el perímetro exterior de cada pétalo)
+            if (curlBack > 0.05) {
+                const lipGrad = ctx.createLinearGradient(0, -L * 0.78, 0, -L * 1.03);
+                lipGrad.addColorStop(0, 'rgba(0,0,0,0)');
+                lipGrad.addColorStop(0.5, `rgba(18, 3, 10, ${0.26 * curlBack})`);
+                lipGrad.addColorStop(0.8, pal.bright);
+                lipGrad.addColorStop(1, pal.edge);
+
+                ctx.fillStyle = lipGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, -L * 0.95, W * 0.52, L * 0.12 * curlBack, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+
+            // Filo satinado del pétalo
+            ctx.strokeStyle = 'rgba(255, 225, 235, 0.26)';
+            ctx.lineWidth = 0.75 * scale;
+            ctx.stroke(pPath);
+
+            ctx.restore();
+        }
+
+        /**
+         * RENDERIZADO CENITAL COMPLETO DE LA ROSA (VISTA DESDE ARRIBA CON FILOTAXIS ÁUREA)
+         */
+        function drawTopDownRose(cx, cy, pal, scale, topViewT) {
+            if (topViewT <= 0.005) return;
+
+            // Efecto de perspectiva 3D simulada: se expande y se vuelve perfectamente circular al llegar arriba
+            const perspectiveScaleX = lerp(0.82, 1.08, topViewT);
+            const perspectiveScaleY = lerp(0.52, 1.08, topViewT);
+
+            ctx.save();
+            ctx.globalAlpha = smoothstep(0.0, 0.45, topViewT);
+            ctx.translate(cx, cy);
+            ctx.scale(perspectiveScaleX, perspectiveScaleY);
+
+            // 1. Hojas compuestas vistas desde arriba asomando radialmente bajo la corola
+            const leafBranches = [
+                { ang: -2.35, len: 88, fLen: 42, fWid: 22 },
+                { ang: 0.65, len: 92, fLen: 44, fWid: 23 },
+                { ang: 2.35, len: 76, fLen: 36, fWid: 19 }
+            ];
+
+            for (let b of leafBranches) {
+                ctx.save();
+                ctx.rotate(b.ang);
+
+                // Raquis
+                ctx.strokeStyle = '#3d6326';
+                ctx.lineWidth = 1.8 * scale;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(b.len * scale, 0);
+                ctx.stroke();
+
+                // Par de foliolos laterales
+                const midX = b.len * 0.56 * scale;
+                drawLeaflet(midX, 0, -0.95, b.fLen * 0.88 * scale, b.fWid * 0.88 * scale, 0, scale);
+                drawLeaflet(midX, 0, 0.95, b.fLen * 0.88 * scale, b.fWid * 0.88 * scale, 0, scale);
+
+                // Foliolo terminal
+                drawLeaflet(b.len * scale, 0, 0, b.fLen * 1.08 * scale, b.fWid * 1.05 * scale, 0, scale);
+
+                ctx.restore();
+            }
+
+            // 2. Cinco sépalos estrella asomando entre los pétalos exteriores
+            for (let s = 0; s < 5; s++) {
+                const sAng = (s * (Math.PI * 2 / 5)) + 0.32;
+                drawSingleSepal(sAng, 96 * scale, 10.5 * scale, false, scale);
+            }
+
+            // 3. Corola espiral en filotaxis áurea (34 pétalos desde el anillo exterior hasta el centro apretado)
+            const totalPetals = 34;
+            const goldenAngle = 2.39996323; // ~137.5° ángulo áureo botánico
+
+            for (let i = 0; i < totalPetals; i++) {
+                const t = i / (totalPetals - 1); // 0 = pétalo más exterior, 1 = corazón central
+                const theta = i * goldenAngle + 0.4;
+
+                const radialOffset = lerp(24, 2, Math.pow(t, 0.78));
+                const length = lerp(66, 17, Math.pow(t, 0.85));
+                const width = lerp(58, 16, Math.pow(t, 0.82));
+                const curlBack = lerp(0.95, 0.15, t);
+                const shade = Math.sin(theta + 0.8) * 0.35 - t * 0.22;
+
+                drawTopDownPetal({
+                    theta,
+                    radialOffset,
+                    length,
+                    width,
+                    curlBack,
+                    shade,
+                    seed: 700 + i * 17
+                }, pal, scale);
+            }
+
+            // 4. Núcleo espiral central (botón apretado en el centro exacto de la rosa)
+            const coreGrad = ctx.createRadialGradient(-2 * scale, -2 * scale, 1, 0, 0, 12 * scale);
+            coreGrad.addColorStop(0, pal.bright);
+            coreGrad.addColorStop(0.55, pal.base);
+            coreGrad.addColorStop(1, pal.deep);
+
+            ctx.fillStyle = coreGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 10.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Espirales internas del corazón
+            ctx.strokeStyle = 'rgba(255, 225, 235, 0.32)';
+            ctx.lineWidth = 0.85 * scale;
+            for (let c = 0; c < 4; c++) {
+                const startA = c * (Math.PI / 2);
+                ctx.beginPath();
+                ctx.arc(Math.cos(startA) * 2 * scale, Math.sin(startA) * 2 * scale, (3.5 + c * 1.6) * scale, startA, startA + Math.PI * 1.15);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * PARTÍCULAS AMBIENTALES DE LUZ Y POLEN
+         */
+        function drawAtmosphericParticles(dt, pal, p) {
+            const bloomFactor = smoothstep(0.65, 0.98, p);
+
+            for (let i = 0; i < particles.length; i++) {
+                const pt = particles[i];
+                pt.y += pt.speedY * dt;
+                if (pt.y < -0.05) {
+                    pt.y = 1.05;
+                }
+
+                const px = pt.x * width + Math.sin(ambientTime * pt.driftFreq + pt.phase) * pt.driftAmp;
+                const py = pt.y * height;
+                const twinkle = 0.55 + 0.45 * Math.sin(ambientTime * 2.0 + pt.phase);
+
+                const alpha = pt.alphaBase * twinkle * (pt.isPollen ? (0.35 + bloomFactor * 0.65) : 0.45);
+                const color = pt.isPollen ? pal.pollen : '#d8f3dc';
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = color;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = pt.radius * 4;
+                ctx.beginPath();
+                ctx.arc(px, py, pt.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        /**
+         * BUCLE PRINCIPAL DE RENDERIZADO Y ANIMACIÓN
+         */
+        function renderFrame(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+            lastTimestamp = timestamp;
+
+            ambientTime += dt;
+
+            if (isPlaying) {
+                progress += dt / TOTAL_DURATION;
+                if (progress >= 1) {
+                    progress = 1;
+                    setPlayingState(false);
+                }
+                timelineSlider.value = Math.round(progress * 1000);
+                timePercent.textContent = `${Math.round(progress * 100)}%`;
+            }
+
+            updateStageIndicator(progress);
+
+            const pal = PALETTES[currentPaletteKey];
+
+            // Fases de tiempo normalizadas:
+            // 0.00 -> 0.78: Crecimiento y floración completa en vista lateral
+            // 0.78 -> 0.91: Transición suave a perspectiva cenital (vista por arriba)
+            // 0.90 -> 1.00: Aparición del mensaje "I love You Bogaboo"
+            const growProgress = clamp(progress / 0.78, 0, 1);
+            const topViewT = easeInOutSine(smoothstep(0.78, 0.91, progress));
+            const msgAlpha = easeOutCubic(smoothstep(0.90, 0.97, progress));
+
+            // Actualizar visibilidad y estilo del mensaje final y cabecera
+            if (msgAlpha > 0.01) {
+                loveMessageOverlay.style.opacity = msgAlpha.toFixed(3);
+                loveMessageBox.style.transform = `translateY(${((1 - msgAlpha) * 16).toFixed(1)}px) scale(${(0.95 + msgAlpha * 0.05).toFixed(3)})`;
+                editorialHeader.style.opacity = (1 - msgAlpha * 0.85).toFixed(3);
+            } else {
+                loveMessageOverlay.style.opacity = '0';
+                editorialHeader.style.opacity = '1';
+            }
+
+            // Proporciones responsivas
+            const centerX = width * 0.5;
+            const groundY = height * 0.77;
+            const availableAbove = groundY - Math.max(85, height * 0.12);
+            const maxStemHeight = clamp(availableAbove * 0.75, 180, 435);
+            const scale = clamp(Math.min(width / 460, height / 760), 0.72, 1.32);
+
+            // 1. Fondo atmosférico y tierra (se desvanece en vista superior)
+            drawEnvironment(groundY, centerX, pal, growProgress, topViewT);
+
+            // 2. Renderizado de la vista lateral (se desvanece y eleva durante la transición cenital)
+            const sideAlpha = 1 - smoothstep(0.15, 0.85, topViewT);
+            if (sideAlpha > 0.005) {
+                ctx.save();
+                ctx.globalAlpha = sideAlpha;
+                // Desplazamiento vertical suave simulando que la cámara sube hacia la flor
+                ctx.translate(0, topViewT * 115 * scale);
+
+                const crownY = groundY + 34 * scale;
+                const stemGeo = computeStemGeometry(centerX, crownY, maxStemHeight, scale, growProgress);
+
+                // Hoja compuesta superior (3 foliolos)
+                drawCompoundRoseLeaf(stemGeo, {
+                    startP: 0.42,
+                    endP: 0.74,
+                    attachT: 0.70,
+                    side: 1,
+                    spreadAngle: 0.88,
+                    rachisLen: 72,
+                    leafletLen: 36,
+                    leafletWid: 20,
+                    arch: 18,
+                    leafletPairs: 1
+                }, scale, growProgress);
+
+                // Tallo y aguijones
+                drawStemAndThorns(stemGeo, scale, growProgress);
+
+                // Hojas compuestas principales (5 foliolos aserrados)
+                drawCompoundRoseLeaf(stemGeo, {
+                    startP: 0.24,
+                    endP: 0.62,
+                    attachT: 0.24,
+                    side: -1,
+                    spreadAngle: 0.98,
+                    rachisLen: 112,
+                    leafletLen: 46,
+                    leafletWid: 25,
+                    arch: 28,
+                    leafletPairs: 2
+                }, scale, growProgress);
+
+                drawCompoundRoseLeaf(stemGeo, {
+                    startP: 0.32,
+                    endP: 0.68,
+                    attachT: 0.46,
+                    side: 1,
+                    spreadAngle: 0.94,
+                    rachisLen: 102,
+                    leafletLen: 43,
+                    leafletWid: 23,
+                    arch: 24,
+                    leafletPairs: 2
+                }, scale, growProgress);
+
+                // Rosa multipétalo lateral
+                drawRoseFlower(stemGeo, pal, scale, growProgress);
+
+                // Corona leñosa y sistema radicular
+                drawCrownAndRoots(centerX, crownY, scale, growProgress);
+
+                ctx.restore();
+            }
+
+            // 3. Renderizado de la vista cenital (perspectiva por arriba)
+            if (topViewT > 0.005) {
+                const startFlowerY = groundY - maxStemHeight - 36 * scale;
+                const targetCenterY = height * 0.54;
+                const currentTopY = lerp(startFlowerY, targetCenterY, topViewT);
+                drawTopDownRose(centerX, currentTopY, pal, scale, topViewT);
+            }
+
+            // 4. Partículas atmosféricas
+            drawAtmosphericParticles(dt, pal, growProgress);
+
+            requestAnimationFrame(renderFrame);
+        }
+
+        function setPlayingState(playing) {
+            isPlaying = playing;
+            if (isPlaying) {
+                pauseIcon.classList.remove('hidden');
+                playIcon.classList.add('hidden');
+            } else {
+                pauseIcon.classList.add('hidden');
+                playIcon.classList.remove('hidden');
+            }
+        }
+
+        // Eventos de interacción
+        musicBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleMusic();
+        });
+
+        // Iniciar la melodía automáticamente al primer toque/clic en cualquier parte de la pantalla
+        const autoStartMusicOnFirstGesture = () => {
+            if (!isMusicPlaying) {
+                toggleMusic(true);
+            }
+            window.removeEventListener('pointerdown', autoStartMusicOnFirstGesture);
+            window.removeEventListener('keydown', autoStartMusicOnFirstGesture);
+        };
+        window.addEventListener('pointerdown', autoStartMusicOnFirstGesture);
+        window.addEventListener('keydown', autoStartMusicOnFirstGesture);
+
+        playPauseBtn.addEventListener('click', () => {
+            if (!isPlaying && progress >= 0.999) {
+                progress = 0;
+            }
+            setPlayingState(!isPlaying);
+        });
+
+        replayBtn.addEventListener('click', () => {
+            progress = 0;
+            timelineSlider.value = 0;
+            timePercent.textContent = '0%';
+            setPlayingState(true);
+            if (!isMusicPlaying) {
+                toggleMusic(true);
+            }
+        });
+
+        replayBtn.addEventListener('click', () => {
+            progress = 0;
+            timelineSlider.value = 0;
+            timePercent.textContent = '0%';
+            setPlayingState(true);
+        });
+
+        timelineSlider.addEventListener('input', (e) => {
+            setPlayingState(false);
+            progress = clamp(Number(e.target.value) / 1000, 0, 1);
+            timePercent.textContent = `${Math.round(progress * 100)}%`;
+            updateStageIndicator(progress);
+        });
+
+        canvas.addEventListener('click', () => {
+            if (!isPlaying && progress >= 0.999) {
+                progress = 0;
+            }
+            setPlayingState(!isPlaying);
+        });
+
+        swatchButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.palette;
+                if (!PALETTES[key]) return;
+                currentPaletteKey = key;
+
+                swatchButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                const pal = PALETTES[key];
+                cultivarName.textContent = pal.name;
+                cultivarName.className = `italic font-normal ${pal.accentText}`;
+            });
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            initProceduralElements();
+            resizeCanvas();
+            requestAnimationFrame(renderFrame);
+        };
+    </script>
+</body>
+</html>
